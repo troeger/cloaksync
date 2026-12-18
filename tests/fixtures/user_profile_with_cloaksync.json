@@ -125,7 +125,8 @@
       "annotations": {
         "inputType": "multiselect-checkboxes",
         "inputHelperTextAfter": "Tick the box and click Save. Your namespace is extended within a couple of minutes."
-      }
+      },
+      "multivalued": false
     },
     {
       "name": "namespace_deadline",
@@ -139,7 +140,8 @@
         "edit": [
           "admin"
         ]
-      }
+      },
+      "multivalued": false
     }
   ],
   "groups": [

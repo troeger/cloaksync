@@ -21,7 +21,7 @@ EXTENSION_REQUESTED_ATTRIBUTE = "namespace_extension_requested"
 DEADLINE_ATTRIBUTE = "namespace_deadline"
 
 
-# These attributes get displayed on each user profile page in keycloak
+# These attributes get displayed on each user profile page in keycloak.
 CLOAKSYNC_ATTRIBUTES = [
     {
         # Checkbox to extend namespace
@@ -38,6 +38,8 @@ CLOAKSYNC_ATTRIBUTES = [
                 "a couple of minutes."
             ),
         },
+        # can only have one requested extension
+        "multivalued": False,
     },
     {
         # Label that shows the deadline of the namespace
@@ -46,6 +48,8 @@ CLOAKSYNC_ATTRIBUTES = [
         "group": ATTRIBUTE_GROUP_NAME,
         # Only CloakSync writes the deadline. Users can see it, but not change it.
         "permissions": {"view": ["admin", "user"], "edit": ["admin"]},
+        # can only have one namespace deadline
+        "multivalued": False,
     },
 ]
 
