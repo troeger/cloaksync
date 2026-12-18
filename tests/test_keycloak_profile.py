@@ -1,13 +1,16 @@
 import copy
 import json
 import unittest
-from datetime import date
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 from keycloak_profile import (
     DEADLINE_ATTRIBUTE,
     EXTENSION_REQUESTED_ATTRIBUTE,
+    LAST_EXTENSION_ATTRIBUTE,
+    last_extension_at,
     upsert_cloaksync_fields,
+    user_attributes_after_extension,
     user_attributes_with_deadline,
 )
 
@@ -167,6 +170,45 @@ class UserAttributesTest(unittest.TestCase):
         user_attributes_with_deadline(attributes, DEADLINE)
 
         self.assertEqual(attributes, {DEADLINE_ATTRIBUTE: ["2026-01-01"]})
+
+
+EXTENDED_AT = datetime(2026, 12, 18, 11, 15, tzinfo=UTC)
+
+
+class ExtensionTest(unittest.TestCase):
+    def test_extension_stores_the_time_and_clears_the_box(self) -> None:
+        """
+        Given: a user who ticked the box and has a deadline.
+        When: CloakSync extends the namespace.
+        Then: the time of the extension is stored, the box is cleared, and the
+              deadline stays for the deadline update.
+        """
+        attributes = {
+            EXTENSION_REQUESTED_ATTRIBUTE: ["yes"],
+            DEADLINE_ATTRIBUTE: ["2027-03-21"],
+        }
+
+        updated_attributes = user_attributes_after_extension(attributes, EXTENDED_AT)
+
+        self.assertEqual(
+            updated_attributes,
+            {
+                LAST_EXTENSION_ATTRIBUTE: ["2026-12-18T11:15:00+00:00"],
+                DEADLINE_ATTRIBUTE: ["2027-03-21"],
+            },
+        )
+        self.assertIn(EXTENSION_REQUESTED_ATTRIBUTE, attributes)
+
+    def test_stored_extension_is_read_back(self) -> None:
+        """
+        Given: a user whose namespace was extended, and a user whose namespace never was.
+        When: CloakSync reads the time of the last extension.
+        Then: it gets the stored time for the first one, and none for the second one.
+        """
+        attributes = user_attributes_after_extension({}, EXTENDED_AT)
+
+        self.assertEqual(last_extension_at(attributes), EXTENDED_AT)
+        self.assertIsNone(last_extension_at({}))
 
 
 if __name__ == "__main__":

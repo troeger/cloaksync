@@ -142,6 +142,20 @@
         ]
       },
       "multivalued": false
+    },
+    {
+      "name": "namespace_last_extension",
+      "displayName": "Last extension",
+      "group": "namespace",
+      "permissions": {
+        "view": [
+          "admin"
+        ],
+        "edit": [
+          "admin"
+        ]
+      },
+      "multivalued": false
     }
   ],
   "groups": [

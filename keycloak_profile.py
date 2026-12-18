@@ -7,7 +7,7 @@ without a Keycloak server.
 """
 
 import copy
-from datetime import date
+from datetime import date, datetime
 
 # The attribute group that holds the cs attributes on the account console page
 ATTRIBUTE_GROUP_NAME = "namespace"
@@ -20,6 +20,7 @@ CLOAKSYNC_ATTRIBUTE_GROUP = {
 EXTENSION_REQUESTED_VALUE = "yes"  # value of extension checkbox
 EXTENSION_REQUESTED_ATTRIBUTE = "namespace_extension_requested"
 DEADLINE_ATTRIBUTE = "namespace_deadline"
+LAST_EXTENSION_ATTRIBUTE = "namespace_last_extension"
 
 
 # These attributes get displayed on each user profile page in keycloak.
@@ -50,6 +51,15 @@ CLOAKSYNC_ATTRIBUTES = [
         # Only CloakSync writes the deadline. Users can see it, but not change it.
         "permissions": {"view": ["admin", "user"], "edit": ["admin"]},
         # can only have one namespace deadline
+        "multivalued": False,
+    },
+    {
+        # Time of the last extension, as an ISO timestamp. CloakSync computes the
+        # deadline from it. Only admins see it.
+        "name": LAST_EXTENSION_ATTRIBUTE,
+        "displayName": "Last extension",
+        "group": ATTRIBUTE_GROUP_NAME,
+        "permissions": {"view": ["admin"], "edit": ["admin"]},
         "multivalued": False,
     },
 ]
@@ -116,4 +126,37 @@ def user_attributes_with_deadline(
     updated_attributes = copy.deepcopy(attributes)
     # Keycloak stores each attribute value as a list of strings.
     updated_attributes[DEADLINE_ATTRIBUTE] = [deadline.isoformat()]
+    return updated_attributes
+
+
+def extension_requested(attributes: dict[str, list[str]]) -> bool:
+    """Whether the user ticked the box to extend the namespace."""
+    return attributes.get(EXTENSION_REQUESTED_ATTRIBUTE) == [EXTENSION_REQUESTED_VALUE]
+
+
+def last_extension_at(attributes: dict[str, list[str]]) -> datetime | None:
+    """The time of the last extension, or None if the namespace was never extended."""
+    values = attributes.get(LAST_EXTENSION_ATTRIBUTE)
+    if not values:
+        return None
+    extended_at = datetime.fromisoformat(values[0])
+    # Only CloakSync writes this attribute, always with a time zone.
+    if extended_at.tzinfo is None:
+        raise ValueError(f"The last extension '{values[0]}' has no time zone.")
+    return extended_at
+
+
+def user_attributes_after_extension(
+    attributes: dict[str, list[str]], extended_at: datetime
+) -> dict[str, list[str]]:
+    """The user attributes after an extension: the time is stored and the box is cleared.
+
+    All other attributes stay as they are. The given attributes are not changed.
+    """
+    if extended_at.tzinfo is None:
+        raise ValueError("The extension time must have a time zone.")
+    updated_attributes = copy.deepcopy(attributes)
+    updated_attributes[LAST_EXTENSION_ATTRIBUTE] = [extended_at.isoformat()]
+    # Keycloak removes an attribute that is missing from the full update.
+    updated_attributes.pop(EXTENSION_REQUESTED_ATTRIBUTE, None)
     return updated_attributes
