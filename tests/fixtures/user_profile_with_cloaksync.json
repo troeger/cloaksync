@@ -103,7 +103,7 @@
     },
     {
       "name": "namespace_extension_requested",
-      "displayName": "Extend my namespace",
+      "displayName": "Extension",
       "group": "namespace",
       "permissions": {
         "view": [
@@ -124,7 +124,10 @@
       },
       "annotations": {
         "inputType": "multiselect-checkboxes",
-        "inputHelperTextAfter": "Tick the box and click Save. Your namespace is extended within a couple of minutes."
+        "inputOptionLabels": {
+          "yes": "Request an extension"
+        },
+        "inputHelperTextAfter": "Click Save to send the request. Your namespace is extended within a few minutes, and then the box is cleared."
       },
       "multivalued": false
     },

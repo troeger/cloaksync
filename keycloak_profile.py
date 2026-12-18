@@ -28,16 +28,18 @@ CLOAKSYNC_ATTRIBUTES = [
     {
         # Checkbox to extend namespace
         "name": EXTENSION_REQUESTED_ATTRIBUTE,
-        "displayName": "Extend my namespace",
+        "displayName": "Extension",
         "group": ATTRIBUTE_GROUP_NAME,
         # Users check the checkmark to extend, so they have editing permissons
         "permissions": {"view": ["admin", "user"], "edit": ["admin", "user"]},
         "validations": {"options": {"options": [EXTENSION_REQUESTED_VALUE]}},
         "annotations": {
             "inputType": "multiselect-checkboxes",
+            # The text next to the checkbox, in place of the raw value
+            "inputOptionLabels": {EXTENSION_REQUESTED_VALUE: "Request an extension"},
             "inputHelperTextAfter": (
-                "Tick the box and click Save. Your namespace is extended within "
-                "a couple of minutes."
+                "Click Save to send the request. Your namespace is extended "
+                "within a few minutes, and then the box is cleared."
             ),
         },
         # can only have one requested extension
