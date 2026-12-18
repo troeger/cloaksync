@@ -1,0 +1,106 @@
+import copy
+import json
+import unittest
+from pathlib import Path
+
+from keycloak_profile import DEADLINE_ATTRIBUTE, upsert_cloaksync_fields
+
+FIXTURES = Path(__file__).parent / "fixtures"
+
+
+def load_fixture(name: str) -> dict:
+    return json.loads((FIXTURES / name).read_text())
+
+
+# The user profile of a new realm, as Keycloak 26.3.2 returns it.
+DEFAULT_PROFILE = load_fixture("user_profile_default.json")
+# The default profile with the CloakSync attributes and attribute group added.
+PROFILE_WITH_CLOAKSYNC = load_fixture("user_profile_with_cloaksync.json")
+
+
+class KeycloakProfileTest(unittest.TestCase):
+    def test_default_profile_gets_cloaksync_fields(self) -> None:
+        """
+        Given: the user profile of a new realm.
+        When: the CloakSync fields are upserted.
+        Then: the CloakSync attributes and attribute group come after the
+              built-in ones, and the built-in ones stay unchanged.
+        """
+        profile = copy.deepcopy(DEFAULT_PROFILE)
+
+        updated_profile = upsert_cloaksync_fields(profile)
+
+        self.assertEqual(updated_profile, PROFILE_WITH_CLOAKSYNC)
+
+    def test_profile_with_cloaksync_fields_stays_the_same(self) -> None:
+        """
+        Given: a user profile that already has the current CloakSync fields.
+        When: the CloakSync fields are upserted again.
+        Then: the profile is unchanged, so CloakSync does not write it again.
+        """
+        profile = copy.deepcopy(PROFILE_WITH_CLOAKSYNC)
+
+        updated_profile = upsert_cloaksync_fields(profile)
+
+        self.assertEqual(updated_profile, PROFILE_WITH_CLOAKSYNC)
+
+    def test_outdated_attribute_is_replaced_in_place(self) -> None:
+        """
+        Given: a user profile with an outdated deadline attribute between the
+               built-in attributes.
+        When: the CloakSync fields are upserted.
+        Then: the deadline attribute is the current one and keeps its position.
+        """
+        profile = copy.deepcopy(DEFAULT_PROFILE)
+        outdated_deadline = {"name": DEADLINE_ATTRIBUTE, "displayName": "Old label"}
+        profile["attributes"].insert(1, outdated_deadline)
+
+        updated_profile = upsert_cloaksync_fields(profile)
+
+        current_deadline = next(
+            attribute
+            for attribute in PROFILE_WITH_CLOAKSYNC["attributes"]
+            if attribute["name"] == DEADLINE_ATTRIBUTE
+        )
+        self.assertEqual(updated_profile["attributes"][1], current_deadline)
+
+    def test_given_profile_is_not_changed(self) -> None:
+        """
+        Given: the user profile of a new realm.
+        When: the CloakSync fields are upserted.
+        Then: the given profile is the same as before, because CloakSync
+              compares it with the result to decide whether to write.
+        """
+        profile = copy.deepcopy(DEFAULT_PROFILE)
+
+        upsert_cloaksync_fields(profile)
+
+        self.assertEqual(profile, DEFAULT_PROFILE)
+
+    def test_profile_without_attributes_is_rejected(self) -> None:
+        """
+        Given: a user profile without attributes, for example from a bad read.
+        When: the CloakSync fields are upserted.
+        Then: it fails, because writing the result back would remove the
+              built-in attributes.
+        """
+        profile = {"groups": copy.deepcopy(DEFAULT_PROFILE["groups"])}
+
+        with self.assertRaises(ValueError):
+            upsert_cloaksync_fields(profile)
+
+    def test_duplicate_cloaksync_attribute_is_rejected(self) -> None:
+        """
+        Given: a user profile that has the deadline attribute twice.
+        When: the CloakSync fields are upserted.
+        Then: it fails, because it is not clear which entry to replace.
+        """
+        profile = copy.deepcopy(DEFAULT_PROFILE)
+        profile["attributes"] += [{"name": DEADLINE_ATTRIBUTE}] * 2
+
+        with self.assertRaises(ValueError):
+            upsert_cloaksync_fields(profile)
+
+
+if __name__ == "__main__":
+    unittest.main()
