@@ -118,14 +118,14 @@
       "validations": {
         "options": {
           "options": [
-            "yes"
+            "true"
           ]
         }
       },
       "annotations": {
         "inputType": "multiselect-checkboxes",
         "inputOptionLabels": {
-          "yes": "Request an extension"
+          "true": "Request an extension"
         },
         "inputHelperTextAfter": "Click Save to send the request. Your namespace is extended within a few minutes, and then the box is cleared."
       },

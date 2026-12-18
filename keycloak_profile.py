@@ -17,7 +17,7 @@ CLOAKSYNC_ATTRIBUTE_GROUP = {
 }
 
 # The attributes that cs uses for managing a namespace
-EXTENSION_REQUESTED_VALUE = "yes"  # value of extension checkbox
+EXTENSION_REQUESTED_VALUE = "true"
 EXTENSION_REQUESTED_ATTRIBUTE = "namespace_extension_requested"
 DEADLINE_ATTRIBUTE = "namespace_deadline"
 LAST_EXTENSION_ATTRIBUTE = "namespace_last_extension"

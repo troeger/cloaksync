@@ -133,7 +133,7 @@ class UserAttributesTest(unittest.TestCase):
         """
         attributes = {
             DEADLINE_ATTRIBUTE: ["2026-01-01"],
-            EXTENSION_REQUESTED_ATTRIBUTE: ["yes"],
+            EXTENSION_REQUESTED_ATTRIBUTE: ["true"],
         }
 
         updated_attributes = user_attributes_with_deadline(attributes, DEADLINE)
@@ -142,7 +142,7 @@ class UserAttributesTest(unittest.TestCase):
             updated_attributes,
             {
                 DEADLINE_ATTRIBUTE: ["2027-03-21"],
-                EXTENSION_REQUESTED_ATTRIBUTE: ["yes"],
+                EXTENSION_REQUESTED_ATTRIBUTE: ["true"],
             },
         )
 
@@ -184,7 +184,7 @@ class ExtensionTest(unittest.TestCase):
               deadline stays for the deadline update.
         """
         attributes = {
-            EXTENSION_REQUESTED_ATTRIBUTE: ["yes"],
+            EXTENSION_REQUESTED_ATTRIBUTE: ["true"],
             DEADLINE_ATTRIBUTE: ["2027-03-21"],
         }
 
