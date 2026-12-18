@@ -1,5 +1,5 @@
 """
-The fields that CloakSync adds to the Keycloak user profile.
+The fields that CloakSync adds to the Keycloak user profile, and their values on each user.
 
 Users see these fields on their account console page. This module holds only
 logic. It reads nothing from Keycloak and changes nothing, so it can be tested
@@ -7,6 +7,7 @@ without a Keycloak server.
 """
 
 import copy
+from datetime import date
 
 # The attribute group that holds the cs attributes on the account console page
 ATTRIBUTE_GROUP_NAME = "namespace"
@@ -103,3 +104,16 @@ def upsert_cloaksync_fields(profile_config: dict) -> dict:
     )
 
     return profile_config_copy
+
+
+def user_attributes_with_deadline(
+    attributes: dict[str, list[str]], deadline: date
+) -> dict[str, list[str]]:
+    """The user attributes with the namespace deadline set.
+
+    All other attributes stay as they are. The given attributes are not changed.
+    """
+    updated_attributes = copy.deepcopy(attributes)
+    # Keycloak stores each attribute value as a list of strings.
+    updated_attributes[DEADLINE_ATTRIBUTE] = [deadline.isoformat()]
+    return updated_attributes

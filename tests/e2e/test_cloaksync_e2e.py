@@ -45,6 +45,9 @@ TEST_USERS = [GROUP_MEMBER, SUBGROUP_MEMBER, ROLE_GROUP_MEMBER, NO_ACCESS_USER]
 
 OWNER_ROLE_BINDING = "namespace-owner"
 
+# CS_EXPIRY_EXTENSION_DAYS from .env.default, which the test environment does not override.
+EXTENSION_DAYS = 150
+
 # Long enough for the pod to start and for several runs of CloakSync. The poll
 # interval in deployment/k8s/test/cloaksync/cloaksync.env is 10 seconds.
 TIMEOUT_SECONDS = 120

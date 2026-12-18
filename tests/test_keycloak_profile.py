@@ -1,9 +1,15 @@
 import copy
 import json
 import unittest
+from datetime import date
 from pathlib import Path
 
-from keycloak_profile import DEADLINE_ATTRIBUTE, upsert_cloaksync_fields
+from keycloak_profile import (
+    DEADLINE_ATTRIBUTE,
+    EXTENSION_REQUESTED_ATTRIBUTE,
+    upsert_cloaksync_fields,
+    user_attributes_with_deadline,
+)
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -100,6 +106,67 @@ class KeycloakProfileTest(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             upsert_cloaksync_fields(profile)
+
+
+DEADLINE = date(2027, 3, 21)
+
+
+class UserAttributesTest(unittest.TestCase):
+    def test_user_without_deadline_gets_it(self) -> None:
+        """
+        Given: a user without any attributes.
+        When: the deadline is set.
+        Then: the user has the deadline as an ISO date.
+        """
+        updated_attributes = user_attributes_with_deadline({}, DEADLINE)
+
+        self.assertEqual(updated_attributes, {DEADLINE_ATTRIBUTE: ["2027-03-21"]})
+
+    def test_old_deadline_is_replaced_and_other_attributes_stay(self) -> None:
+        """
+        Given: a user with an old deadline and a requested extension.
+        When: the deadline is set.
+        Then: the deadline is the new one, and the requested extension stays.
+        """
+        attributes = {
+            DEADLINE_ATTRIBUTE: ["2026-01-01"],
+            EXTENSION_REQUESTED_ATTRIBUTE: ["yes"],
+        }
+
+        updated_attributes = user_attributes_with_deadline(attributes, DEADLINE)
+
+        self.assertEqual(
+            updated_attributes,
+            {
+                DEADLINE_ATTRIBUTE: ["2027-03-21"],
+                EXTENSION_REQUESTED_ATTRIBUTE: ["yes"],
+            },
+        )
+
+    def test_user_with_current_deadline_stays_the_same(self) -> None:
+        """
+        Given: a user who already has the current deadline.
+        When: the deadline is set.
+        Then: the attributes are unchanged, so CloakSync does not write the user.
+        """
+        attributes = {DEADLINE_ATTRIBUTE: ["2027-03-21"]}
+
+        updated_attributes = user_attributes_with_deadline(attributes, DEADLINE)
+
+        self.assertEqual(updated_attributes, attributes)
+
+    def test_given_attributes_are_not_changed(self) -> None:
+        """
+        Given: a user with an old deadline.
+        When: the deadline is set.
+        Then: the given attributes are the same as before, because CloakSync
+              compares them with the result to decide whether to write.
+        """
+        attributes = {DEADLINE_ATTRIBUTE: ["2026-01-01"]}
+
+        user_attributes_with_deadline(attributes, DEADLINE)
+
+        self.assertEqual(attributes, {DEADLINE_ATTRIBUTE: ["2026-01-01"]})
 
 
 if __name__ == "__main__":

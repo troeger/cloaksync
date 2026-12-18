@@ -10,7 +10,7 @@ from kubernetes.client.rest import ApiException
 from kubernetes.dynamic.resource import ResourceList
 from dotenv import load_dotenv
 
-from keycloak_profile import upsert_cloaksync_fields
+from keycloak_profile import upsert_cloaksync_fields, user_attributes_with_deadline
 from namespace_expiry import Action, Decision, ExpirySettings, NamespaceFacts, decide
 
 # disable kubernetes requests API
@@ -295,12 +295,29 @@ def k8s_get_namespace_creation_times() -> dict[str, datetime]:
     return {item.metadata.name: item.metadata.creation_timestamp for item in ret.items}
 
 
-def kck_user_has_email(keycloak_admin: KeycloakAdmin, username: str) -> bool:
+def kck_get_user(keycloak_admin: KeycloakAdmin, username: str) -> dict | None:
     """
-    Checks if the Keycloak user has an email address.
+    Gets the full Keycloak user with the given username, or None if there is none.
     """
     users = keycloak_admin.get_users(query={'username': username, 'exact': True, 'max': 1})
-    return bool(users and users[0].get('email'))
+    if not users:
+        return None
+    # The user list can leave out fields. An update must send the full user,
+    # or Keycloak can remove the fields that are missing.
+    return keycloak_admin.get_user(users[0]['id'])
+
+
+def kck_ensure_deadline(keycloak_admin: KeycloakAdmin, user: dict, deadline: datetime) -> None:
+    """
+    Ensures that the Keycloak user shows the given namespace deadline.
+    """
+    current_attributes = user.get('attributes', {})
+    wanted_attributes = user_attributes_with_deadline(current_attributes, deadline.date())
+    if wanted_attributes == current_attributes:
+        logger.debug("  Expiry: deadline in Keycloak is up to date.")
+        return
+    logger.info("  Expiry: setting the deadline in Keycloak to %s ...", deadline.date())
+    keycloak_admin.update_user(user['id'], {**user, 'attributes': wanted_attributes})
 
 
 def kck_ensure_user_profile(keycloak_admin: KeycloakAdmin) -> None:
@@ -359,7 +376,8 @@ def check_namespace_expiry(namespace: str, created_at: datetime, has_owner: bool
     """
     ensure_expiry_configmap(namespace)
     # The namespace name is the Keycloak username of its owner.
-    email_known = has_owner and kck_user_has_email(keycloak_admin, namespace)
+    owner = kck_get_user(keycloak_admin, namespace) if has_owner else None
+    email_known = bool(owner and owner.get('email'))
     # There is no stored state yet: nobody has extended, no reminder went out
     # and no deadline was moved.
     facts = NamespaceFacts(
@@ -373,6 +391,8 @@ def check_namespace_expiry(namespace: str, created_at: datetime, has_owner: bool
     )
     decision = decide(facts, settings, now)
     logger.info("  Expiry: deadline %s, status %s.", decision.deadline.date(), decision.status.value)
+    if owner is not None:
+        kck_ensure_deadline(keycloak_admin, owner, decision.deadline)
     run_expiry_action(namespace, decision)
 
 ###
