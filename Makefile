@@ -22,6 +22,10 @@ run:
 test:
 	venv/bin/python -m unittest discover -s tests
 
+# Needs the minikube test environment cluster to be running
+test-e2e:
+	venv/bin/python -m unittest discover -s tests/e2e -v
+
 docker:
 	docker build . -t troeger/cloaksync
 
@@ -29,7 +33,7 @@ docker-run:
 	docker run --env-file .env troeger/cloaksync
 
 deploy:
-	kubectl apply -k deployment/k8s/production 
+	kubectl apply -k deployment/k8s/production
 
 # Renders the test kustomizations for review. Production is left out,
 # because its ConfigMap would contain the values of its .env file.
