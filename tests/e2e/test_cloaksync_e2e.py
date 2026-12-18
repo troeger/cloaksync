@@ -107,7 +107,7 @@ def connect_to_keycloak() -> KeycloakAdmin:
         keycloak_admin.get_realm(KEYCLOAK_REALM)
     except KeycloakConnectionError as error:
         raise unittest.SkipTest(
-            f"Keycloak is not reachable at {KEYCLOAK_URL}. Start the port-forward from docs/test-env.md."
+            f"Keycloak is not reachable at {KEYCLOAK_URL}. Start the port-forward from docs/minikube.md."
         ) from error
     return keycloak_admin
 

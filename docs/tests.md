@@ -10,7 +10,7 @@ make test
 
 ## End-to-End Tests
 
-The end-to-end tests check the deployed CloakSync in the [test environment](test-env.md). They need the cluster with Keycloak and CloakSync deployed, and the Keycloak port-forward.
+The end-to-end tests check the deployed CloakSync in the [test environment](minikube.md). They need the cluster with Keycloak and CloakSync deployed, and the Keycloak port-forward.
 
 ```bash
 make test-e2e
