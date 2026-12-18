@@ -10,6 +10,7 @@ from kubernetes.client.rest import ApiException
 from kubernetes.dynamic.resource import ResourceList
 from dotenv import load_dotenv
 
+from keycloak_profile import upsert_cloaksync_fields
 from namespace_expiry import Action, Decision, ExpirySettings, NamespaceFacts, decide
 
 # disable kubernetes requests API
@@ -302,6 +303,19 @@ def kck_user_has_email(keycloak_admin: KeycloakAdmin, username: str) -> bool:
     return bool(users and users[0].get('email'))
 
 
+def kck_ensure_user_profile(keycloak_admin: KeycloakAdmin) -> None:
+    """
+    Ensures that the Keycloak user profile has the CloakSync attributes and attribute group.
+    """
+    current_profile = keycloak_admin.get_realm_users_profile()
+    wanted_profile = upsert_cloaksync_fields(current_profile)
+    if wanted_profile == current_profile:
+        logger.debug("Expiry: Keycloak user profile is up to date.")
+        return
+    logger.info("Expiry: updating the Keycloak user profile ...")
+    keycloak_admin.update_realm_users_profile(wanted_profile)
+
+
 def ensure_expiry_configmap(namespace: str) -> None:
     """
     Ensures that the namespace has the ConfigMap that users label to extend it.
@@ -418,6 +432,7 @@ while True:
     if expiry_check:
         try:
             expiry_settings = expiry_load_settings()
+            kck_ensure_user_profile(keycloak_adm)
             namespace_creation_times = k8s_get_namespace_creation_times()
             now = datetime.now(timezone.utc)
         except Exception:
