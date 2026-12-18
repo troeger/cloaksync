@@ -32,9 +32,21 @@ kubectl --context cloaksync-test -n keycloak-test port-forward svc/keycloak 8080
 
 ### Deploy CloakSync
 
+The test environment runs CloakSync from the working tree. Build the image with Docker and load it into the minikube node, then deploy it:
+
 ```bash
+docker build -t cloaksync:dev .
+minikube -p cloaksync-test image load cloaksync:dev
 kubectl --context cloaksync-test apply -k deployment/k8s/test/cloaksync
 kubectl --context cloaksync-test -n cloaksync-test logs -f deploy/cloaksync-test
+```
+
+After a code change, build and load the image again, then restart the pod:
+
+```bash
+docker build -t cloaksync:dev .
+minikube -p cloaksync-test image load cloaksync:dev
+kubectl --context cloaksync-test -n cloaksync-test rollout restart deploy/cloaksync-test
 ```
 
 ## Reset
